@@ -65,9 +65,9 @@ apps:
   docker-support:
     command: bin/run
     plugs: [ docker-support ]
-  ethercat:
+  ethercat-etherlab:
     command: bin/run
-    plugs: [ ethercat ]
+    plugs: [ ethercat-etherlab ]
   fpga:
     command: bin/run
     plugs: [ fpga ]

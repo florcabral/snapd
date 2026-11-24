@@ -1,9 +1,9 @@
-summary: Ensure that the ethercat interface grants access only when connected
+summary: Ensure that the ethercat-etherlab interface grants access only when connected
 
 details: |
-    The ethercat interface grants access to the host IgH EtherCAT master devices.
-    It is not connected automatically. Only apps using the connected plug should
-    gain access, and disconnecting must deny access from new invocations.
+    The ethercat-etherlab interface grants access to the host EtherLab EtherCAT
+    master devices. It is not connected automatically. Only apps with the connected
+    plug gain access. Disconnecting denies access from new invocations.
 
     Mock files exercise AppArmor path permissions without EtherCAT hardware.
     This test does not validate real device tagging, device cgroups or ioctls.
@@ -25,7 +25,7 @@ restore: |
 
 execute: |
     echo "The interface is not connected by default"
-    snap connections test-snapd-sh | MATCH '^ethercat +test-snapd-sh:ethercat-master +- '
+    snap connections test-snapd-sh | MATCH '^ethercat-etherlab +test-snapd-sh:ethercat-master +- '
 
     if [ "$(snap debug confinement)" != partial ]; then
         echo "A disconnected app cannot read the device"
@@ -35,7 +35,7 @@ execute: |
 
     echo "Connecting the interface grants read and write access"
     snap connect test-snapd-sh:ethercat-master
-    snap connections test-snapd-sh | MATCH '^ethercat +test-snapd-sh:ethercat-master +[^ ]*:ethercat '
+    snap connections test-snapd-sh | MATCH '^ethercat-etherlab +test-snapd-sh:ethercat-master +[^ ]*:ethercat-etherlab '
     test-snapd-sh.with-ethercat-plug -c "printf '%s\n' connected > '$TEST_DEVICE'"
     test-snapd-sh.with-ethercat-plug -c "cat '$TEST_DEVICE'" | MATCH '^connected$'
 

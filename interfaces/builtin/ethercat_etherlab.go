@@ -19,33 +19,33 @@
 
 package builtin
 
-const ethercatSummary = `allows access to the IgH EtherCAT master`
+const ethercatEtherlabSummary = `allows access to EtherLab EtherCAT master devices`
 
-const ethercatBaseDeclarationSlots = `
-  ethercat:
+const ethercatEtherlabBaseDeclarationSlots = `
+  ethercat-etherlab:
     allow-installation:
       slot-snap-type:
         - core
     deny-auto-connection: true
 `
 
-const ethercatConnectedPlugAppArmor = `
-# Description: Allows access to the IgH EtherCAT master.
+const ethercatEtherlabConnectedPlugAppArmor = `
+# Description: Allows access to EtherLab EtherCAT master devices.
 /dev/EtherCAT[0-9]* rw,
 `
 
-var ethercatConnectedPlugUDev = []string{
+var ethercatEtherlabConnectedPlugUDev = []string{
 	`SUBSYSTEM=="EtherCAT", KERNEL=="EtherCAT[0-9]*"`,
 }
 
 func init() {
 	registerIface(&commonInterface{
-		name:                  "ethercat",
-		summary:               ethercatSummary,
+		name:                  "ethercat-etherlab",
+		summary:               ethercatEtherlabSummary,
 		implicitOnCore:        true,
 		implicitOnClassic:     true,
-		baseDeclarationSlots:  ethercatBaseDeclarationSlots,
-		connectedPlugAppArmor: ethercatConnectedPlugAppArmor,
-		connectedPlugUDev:     ethercatConnectedPlugUDev,
+		baseDeclarationSlots:  ethercatEtherlabBaseDeclarationSlots,
+		connectedPlugAppArmor: ethercatEtherlabConnectedPlugAppArmor,
+		connectedPlugUDev:     ethercatEtherlabConnectedPlugUDev,
 	})
 }

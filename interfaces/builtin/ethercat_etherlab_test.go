@@ -34,7 +34,7 @@ import (
 	"github.com/snapcore/snapd/testutil"
 )
 
-type EtherCATInterfaceSuite struct {
+type EtherCATEtherlabInterfaceSuite struct {
 	iface    interfaces.Interface
 	slotInfo *snap.SlotInfo
 	slot     *interfaces.ConnectedSlot
@@ -42,86 +42,86 @@ type EtherCATInterfaceSuite struct {
 	plug     *interfaces.ConnectedPlug
 }
 
-var _ = Suite(&EtherCATInterfaceSuite{
-	iface: builtin.MustInterface("ethercat"),
+var _ = Suite(&EtherCATEtherlabInterfaceSuite{
+	iface: builtin.MustInterface("ethercat-etherlab"),
 })
 
-const ethercatConsumerYaml = `name: consumer
+const ethercatEtherlabConsumerYaml = `name: consumer
 version: 0
 apps:
  app:
-  plugs: [ethercat]
+  plugs: [ethercat-etherlab]
  other:
 `
 
-const ethercatCoreYaml = `name: core
+const ethercatEtherlabCoreYaml = `name: core
 version: 0
 type: os
 slots:
- ethercat:
+ ethercat-etherlab:
 `
 
-func (s *EtherCATInterfaceSuite) SetUpTest(c *C) {
-	s.plug, s.plugInfo = MockConnectedPlug(c, ethercatConsumerYaml, nil, "ethercat")
-	s.slot, s.slotInfo = MockConnectedSlot(c, ethercatCoreYaml, nil, "ethercat")
+func (s *EtherCATEtherlabInterfaceSuite) SetUpTest(c *C) {
+	s.plug, s.plugInfo = MockConnectedPlug(c, ethercatEtherlabConsumerYaml, nil, "ethercat-etherlab")
+	s.slot, s.slotInfo = MockConnectedSlot(c, ethercatEtherlabCoreYaml, nil, "ethercat-etherlab")
 }
 
-func (s *EtherCATInterfaceSuite) TestName(c *C) {
-	c.Assert(s.iface.Name(), Equals, "ethercat")
+func (s *EtherCATEtherlabInterfaceSuite) TestName(c *C) {
+	c.Assert(s.iface.Name(), Equals, "ethercat-etherlab")
 }
 
-func (s *EtherCATInterfaceSuite) TestSanitizePlug(c *C) {
+func (s *EtherCATEtherlabInterfaceSuite) TestSanitizePlug(c *C) {
 	c.Assert(interfaces.BeforePreparePlug(s.iface, s.plugInfo), IsNil)
 }
 
-func (s *EtherCATInterfaceSuite) TestSanitizeSlot(c *C) {
+func (s *EtherCATEtherlabInterfaceSuite) TestSanitizeSlot(c *C) {
 	c.Assert(interfaces.BeforePrepareSlot(s.iface, s.slotInfo), IsNil)
 }
 
-func (s *EtherCATInterfaceSuite) TestStaticInfo(c *C) {
+func (s *EtherCATEtherlabInterfaceSuite) TestStaticInfo(c *C) {
 	si := interfaces.StaticInfoOf(s.iface)
-	c.Assert(si.Summary, Equals, "allows access to the IgH EtherCAT master")
+	c.Assert(si.Summary, Equals, "allows access to EtherLab EtherCAT master devices")
 	c.Assert(si.ImplicitOnCore, Equals, true)
 	c.Assert(si.ImplicitOnClassic, Equals, true)
 	c.Assert(si.BaseDeclarationPlugs, Equals, "")
-	c.Assert(si.BaseDeclarationSlots, testutil.Contains, "ethercat:")
+	c.Assert(si.BaseDeclarationSlots, testutil.Contains, "ethercat-etherlab:")
 	c.Assert(si.BaseDeclarationSlots, testutil.Contains, "deny-auto-connection: true")
 }
 
-func (s *EtherCATInterfaceSuite) TestAppArmorSpec(c *C) {
+func (s *EtherCATEtherlabInterfaceSuite) TestAppArmorSpec(c *C) {
 	spec := apparmor.NewSpecification(s.plug.AppSet())
 	c.Assert(spec.AddConnectedPlug(s.iface, s.plug, s.slot), IsNil)
 	c.Assert(spec.SecurityTags(), DeepEquals, []string{"snap.consumer.app"})
 	c.Assert(spec.SnippetForTag("snap.consumer.app"), Equals, `
-# Description: Allows access to the IgH EtherCAT master.
+# Description: Allows access to EtherLab EtherCAT master devices.
 /dev/EtherCAT[0-9]* rw,
 `)
 	c.Assert(spec.SnippetForTag("snap.consumer.other"), Equals, "")
 }
 
-func (s *EtherCATInterfaceSuite) TestUDevSpec(c *C) {
+func (s *EtherCATEtherlabInterfaceSuite) TestUDevSpec(c *C) {
 	spec := udev.NewSpecification(s.plug.AppSet())
 	c.Assert(spec.AddConnectedPlug(s.iface, s.plug, s.slot), IsNil)
 	c.Assert(spec.ControlsDeviceCgroup(), Equals, false)
 	c.Assert(spec.Snippets(), HasLen, 2)
-	c.Assert(spec.Snippets(), testutil.Contains, `# ethercat
+	c.Assert(spec.Snippets(), testutil.Contains, `# ethercat-etherlab
 SUBSYSTEM=="EtherCAT", KERNEL=="EtherCAT[0-9]*", TAG+="snap_consumer_app"`)
 	c.Assert(spec.Snippets(), testutil.Contains, fmt.Sprintf(`TAG=="snap_consumer_app", SUBSYSTEM!="module", SUBSYSTEM!="subsystem", RUN+="%v/snap-device-helper $env{ACTION} snap_consumer_app $devpath $major:$minor"`, dirs.DistroLibExecDir))
 }
 
-func (s *EtherCATInterfaceSuite) TestSecCompSpec(c *C) {
+func (s *EtherCATEtherlabInterfaceSuite) TestSecCompSpec(c *C) {
 	spec := seccomp.NewSpecification(s.plug.AppSet())
 	c.Assert(spec.AddConnectedPlug(s.iface, s.plug, s.slot), IsNil)
 	c.Assert(spec.Snippets(), HasLen, 0)
 	c.Assert(spec.SecurityTags(), HasLen, 0)
 }
 
-func (s *EtherCATInterfaceSuite) TestPlugAlias(c *C) {
+func (s *EtherCATEtherlabInterfaceSuite) TestPlugAlias(c *C) {
 	const consumerYaml = `name: consumer
 version: 0
 plugs:
  ethercat-master:
-  interface: ethercat
+  interface: ethercat-etherlab
 apps:
  app:
   plugs: [ethercat-master]
@@ -135,14 +135,14 @@ apps:
 
 	udevSpec := udev.NewSpecification(plug.AppSet())
 	c.Assert(udevSpec.AddConnectedPlug(s.iface, plug, s.slot), IsNil)
-	c.Assert(udevSpec.Snippets(), testutil.Contains, `# ethercat
+	c.Assert(udevSpec.Snippets(), testutil.Contains, `# ethercat-etherlab
 SUBSYSTEM=="EtherCAT", KERNEL=="EtherCAT[0-9]*", TAG+="snap_consumer_app"`)
 }
 
-func (s *EtherCATInterfaceSuite) TestAutoConnect(c *C) {
+func (s *EtherCATEtherlabInterfaceSuite) TestAutoConnect(c *C) {
 	c.Assert(s.iface.AutoConnect(s.plugInfo, s.slotInfo), Equals, true)
 }
 
-func (s *EtherCATInterfaceSuite) TestInterfaces(c *C) {
+func (s *EtherCATEtherlabInterfaceSuite) TestInterfaces(c *C) {
 	c.Check(builtin.Interfaces(), testutil.DeepContains, s.iface)
 }

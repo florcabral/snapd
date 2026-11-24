@@ -1,11 +1,11 @@
 name: test-snapd-sh
 version: 1.0
-summary: Test EtherCAT interface access
+summary: Test EtherLab EtherCAT master device access
 confinement: strict
 
 plugs:
     ethercat-master:
-        interface: ethercat
+        interface: ethercat-etherlab
 
 apps:
     with-ethercat-plug:
