@@ -260,6 +260,20 @@ func (s *baseDeclSuite) TestAutoConnectPlugSlot(c *C) {
 	}
 }
 
+func (s *baseDeclSuite) TestEtherCATEtherlabConnection(c *C) {
+	const gadgetYaml = `name: gadget
+type: gadget
+version: 1
+slots:
+  ethercat-etherlab:
+    path: /dev/EtherCAT1
+`
+	cand := s.connectCand(c, "ethercat-etherlab", gadgetYaml, "")
+	c.Assert(cand.Check(), IsNil)
+	_, err := cand.CheckAutoConnect()
+	c.Assert(err, ErrorMatches, `auto-connection denied by slot rule of interface "ethercat-etherlab"`)
+}
+
 func (s *baseDeclSuite) TestInterimAutoConnectionHome(c *C) {
 	restore := release.MockOnClassic(true)
 	defer restore()
@@ -826,6 +840,7 @@ var (
 		"desktop-launch":            {"core"},
 		"dsp":                       {"core", "gadget"},
 		"empty":                     {"app"},
+		"ethercat-etherlab":         {"gadget"},
 		"fwupd":                     {"app", "core"},
 		"gpio":                      {"core", "gadget"},
 		"gpio-control":              {"core"},
