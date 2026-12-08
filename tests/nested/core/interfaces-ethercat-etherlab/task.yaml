@@ -1,0 +1,62 @@
+summary: Verify that a gadget slot grants access to just one EtherLab master
+
+details: |
+    A gadget declares one ethercat-etherlab slot per master, each with a path
+    such as /dev/EtherCAT1. A manual connection grants read/write access to
+    that device node. Regular files stand in for two masters to exercise the
+    AppArmor policy; this does not test real udev events, cgroups, or ioctls.
+
+systems:
+    - ubuntu-20*
+    - ubuntu-22*
+    - ubuntu-24*
+    - ubuntu-26*
+
+prepare: |
+    VERSION="$(tests.nested show version)"
+    snap download --basename=pc --channel="$VERSION/edge" pc
+    unsquashfs -d pc-gadget pc.snap
+    cat >> pc-gadget/meta/snap.yaml <<'EOF'
+    slots:
+      master-zero:
+        interface: ethercat-etherlab
+        path: /dev/EtherCAT0
+      master-one:
+        interface: ethercat-etherlab
+        path: /dev/EtherCAT1
+    EOF
+    snap pack pc-gadget --filename=pc-ethercat.snap
+    remote.push pc-ethercat.snap
+    remote.exec sudo snap install --dangerous pc-ethercat.snap
+
+    cp -a "$TESTSLIB/snaps/test-snapd-sh" test-snapd-sh
+    sed -i '/command: bin\/cmd/a\        plugs: [ethercat-etherlab]' test-snapd-sh/meta/snap.yaml
+    snap pack test-snapd-sh --filename=ethercat-client.snap
+    remote.push ethercat-client.snap
+    remote.exec sudo snap install --dangerous ethercat-client.snap
+
+    remote.exec test ! -e /dev/EtherCAT0
+    remote.exec test ! -e /dev/EtherCAT1
+    remote.exec sudo touch /dev/EtherCAT0 /dev/EtherCAT1
+
+execute: |
+    echo "The consumer plug is disconnected by default"
+    remote.exec snap connections test-snapd-sh | MATCH '^ethercat-etherlab +test-snapd-sh:ethercat-etherlab +- '
+    not remote.exec sudo test-snapd-sh.cmd cat /dev/EtherCAT1 > denied.log 2>&1
+    MATCH 'Permission denied' < denied.log
+
+    echo "Only the selected master is accessible"
+    remote.exec sudo snap connect test-snapd-sh:ethercat-etherlab pc:master-one
+    remote.exec sudo test-snapd-sh.cmd sh -c "'echo connected > /dev/EtherCAT1'"
+    remote.exec sudo test-snapd-sh.cmd cat /dev/EtherCAT1 | MATCH '^connected$'
+    not remote.exec sudo test-snapd-sh.cmd cat /dev/EtherCAT0 > denied.log 2>&1
+    MATCH 'Permission denied' < denied.log
+
+    echo "The generated udev rule tags the selected master, not a wildcard"
+    remote.exec cat /etc/udev/rules.d/70-snap.test-snapd-sh.rules |
+        MATCH '^SUBSYSTEM=="EtherCAT", KERNEL=="EtherCAT1", TAG\+="snap_test-snapd-sh_cmd"$'
+
+    echo "Disconnecting denies access from new invocations"
+    remote.exec sudo snap disconnect test-snapd-sh:ethercat-etherlab pc:master-one
+    not remote.exec sudo test-snapd-sh.cmd cat /dev/EtherCAT1 > denied.log 2>&1
+    MATCH 'Permission denied' < denied.log
